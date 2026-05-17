@@ -1,0 +1,90 @@
+use fin_data;
+
+select * from finance_1 limit 10;
+select * from finance_2 limit 10;
+
+-- KPI 1: Year Wise Loan Amount Stats
+
+select issue_year as Loan_Year, count(f1.id) as Number_of_Loans,
+       concat(round(sum(f1.loan_amnt)/1000000,2), " M") as Total_Loan_Amount
+from finance_1 f1
+group by issue_year
+order by Loan_Year;
+
+
+-- KPI 2: Grade and Sub-Grade Wise Revol_Bal
+
+-- Analyze revolving balance (credit utilization) by credit grade
+select f1.grade, f1.sub_grade,
+       count(f2.id) as Number_of_Records,
+       concat(round(sum(f2.revol_bal)/1000000,2)," M") as Total_Revol_Bal
+from finance_1 f1
+join finance_2 f2 on f1.id = f2.id
+group by f1.grade, f1.sub_grade
+order by f1.grade, f1.sub_grade;
+
+-- Query with Grade Summary;
+
+select f1.grade,
+    count(f2.id) as Total_Loans,
+    round(avg(f2.revol_bal), 2) as Avg_Revol_Bal
+from finance_1 f1
+join finance_2 f2 on f1.id = f2.id
+group by  f1.grade
+order by  f1.grade;
+
+-- KPI 3: Total Payment for Verified vs Non-Verified Status
+
+SELECT f1.verification_status,
+       count(f1.id) as Number_of_Loans,
+       concat(round(sum(f2.total_pymnt)/1000000,2), " M") as Total_Payment_Sum,
+       concat(round(sum(f1.loan_amnt/1000000),2)," M") as Total_Loan_Amount
+from finance_1 f1
+join finance_2 f2 on f1.id = f2.id
+where f1.verification_status in ('Verified', 'Not Verified')
+group by f1.verification_status 
+order by Total_Payment_Sum desc;
+
+-- KPI 4: State Wise and Last Credit Pull Date Wise Loan Status
+
+select f1.addr_state,
+       last_credit_pull_Year as Credit_Pull_Year,
+    sum(case when  f1.loan_status = 'Fully Paid' then 1 else 0 end) as Fully_Paid,
+    sum(case when f1.loan_status = 'Charged Off' then 1 else 0 end) as Charged_Off,
+    sum(case when f1.loan_status = 'Current' then 1 else 0 end) as Current,
+    count(*) as Total_Loans,
+    concat(round(sum(f1.loan_amnt/1000), 2), " K") as Total_Loan_Amount
+from finance_1 f1
+join finance_2 f2 on f1.id = f2.id
+group by f1.addr_state, last_credit_pull_Year
+order by f1.addr_state, last_credit_pull_Year;
+
+-- KPI 5: Home Ownership vs Last Payment Date Stats
+
+select f1.home_ownership, Last_payment_Year,
+       count(*) as Number_of_Payments,
+       concat(round(sum(f2.last_pymnt_amnt)/1000000, 2)," M") as Last_Payment_Amount
+from finance_1 f1
+join finance_2 f2 on f1.id = f2.id
+group by f1.home_ownership, f2.Last_payment_Year
+order by f1.home_ownership, f2.Last_payment_Year;
+
+select f1.home_ownership,year(f2.last_pymnt_d) as Last_Pymnt_Year,
+    COUNT(*) as Number_of_Payments,
+    concat(round(sum(f2.last_pymnt_amnt)/1000000, 2)," M") as Last_Payment_Amount
+from finance_1 f1
+join finance_2 f2 on f1.id = f2.id
+group by f1.home_ownership, year(f2.last_pymnt_d)
+order by f1.home_ownership, year(f2.last_pymnt_d);
+
+
+
+
+
+
+
+
+
+
+
+
